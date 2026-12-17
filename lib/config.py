@@ -123,3 +123,25 @@ try:
     DRAFT_TIMEOUT_SECONDS = int(os.getenv("DRAFT_TIMEOUT_SECONDS", "60"))
 except ValueError:
     DRAFT_TIMEOUT_SECONDS = 60
+
+# ---------------------------------------------------------------------------
+# Bison -> Clay reply relay + webhook watchdog
+# ---------------------------------------------------------------------------
+# Bison's lead_replied payload carries the email 3x (text, html, raw MIME) plus
+# base64 headers; long threads exceed Clay's 100 KB webhook cap, Clay rejects
+# them, and Bison auto-disables the webhook. The relay strips the heavy fields
+# and forwards to Clay. Point the Bison webhook at:
+#   POST /webhooks/bison/clay-relay/{workspace_id}/{CLAY_RELAY_SECRET}
+CLAY_RELAY_SECRET = os.getenv("CLAY_RELAY_SECRET", "")
+CLAY_REPLIES_WEBHOOK_URLS = {
+    "ws_v1": os.getenv("CLAY_REPLIES_WEBHOOK_URL_V1", ""),
+    "ws_v2": os.getenv("CLAY_REPLIES_WEBHOOK_URL_V2", ""),
+}
+# Watchdog: re-enable disabled Bison webhooks whose URL contains any of these
+# substrings (comma-separated). Disabled webhooks that don't match only alert.
+WEBHOOK_WATCHDOG_ENABLED = os.getenv("WEBHOOK_WATCHDOG_ENABLED", "true").strip().lower() == "true"
+WEBHOOK_WATCHDOG_URL_MATCH = [
+    s.strip() for s in os.getenv(
+        "WEBHOOK_WATCHDOG_URL_MATCH", "api.clay.com,/webhooks/bison/clay-relay/"
+    ).split(",") if s.strip()
+]

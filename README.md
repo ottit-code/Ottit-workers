@@ -93,6 +93,25 @@ Workspace is resolved from the payload (`workspace_name: "Ottit V2"` →
 POST …/webhooks/inboxassure/spamcheck-completed?workspace_id=ws_v2
 ```
 
+## Bison -> Clay reply relay + webhook watchdog
+
+Bison's `lead_replied` payload carries each reply three times (text, HTML,
+raw MIME) plus base64 headers. Long threads exceed Clay's 100 KB webhook cap,
+Clay rejects them, and Bison auto-disables the webhook — replies (interested
+leads included) are then silently dropped until someone re-enables it.
+
+- `POST /webhooks/bison/clay-relay/{workspace_id}/{CLAY_RELAY_SECRET}` —
+  answers Bison 200 immediately, then forwards a trimmed copy (no
+  `raw_body` / `html_body` / `headers`, `text_body` capped) to
+  `CLAY_REPLIES_WEBHOOK_URL_{V1,V2}`. Retries 429/5xx; if Clay still fails,
+  posts a critical Slack alert with the lead and reply text.
+  The Clay tables only read `event.type`, `data.lead.{uuid,first_name,last_name,email}`,
+  `data.campaign.name`, `data.sender_email.email`, `data.reply.text_body`.
+- `workers/webhook_watchdog.py` (scheduler, every minute) — re-enables any
+  disabled Bison webhook whose URL matches `WEBHOOK_WATCHDOG_URL_MATCH`
+  (PUT `enabled: true`, falling back to recreate) and alerts Slack. Other
+  disabled webhooks alert once.
+
 ## Local dev
 
 ```bash

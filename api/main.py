@@ -32,6 +32,7 @@ from api.routers.webhooks import router as webhooks_router
 from api.routers.aggregates import router as aggregates_router
 from api.routers.actions import router as actions_router
 from api.routers.schedule import router as schedule_router
+from api.routers.clay_relay import router as clay_relay_router
 
 logger = logging.getLogger(__name__)
 
@@ -91,5 +92,6 @@ for _router in (
     aggregates_router,
     actions_router,
     schedule_router,
+    clay_relay_router,
 ):
     app.include_router(_router)

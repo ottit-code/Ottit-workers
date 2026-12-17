@@ -81,6 +81,18 @@ class BisonClient:
         res.raise_for_status()
         return res.json()
 
+    @retry_transient
+    def put(self, path: str, body: dict | None = None) -> dict:
+        res = self._client.put(path, json=body or {})
+        res.raise_for_status()
+        return res.json()
+
+    @retry_transient
+    def delete(self, path: str) -> dict:
+        res = self._client.delete(path)
+        res.raise_for_status()
+        return res.json() if res.content else {}
+
     # Convenience wrappers — all list endpoints walk every page.
     def get_sender_emails(self) -> list:
         return self.get_all("/api/sender-emails")

@@ -13,6 +13,7 @@ Runs all pollers on their schedules:
 - dns_check_poller:              every 12 hours
 - placement_schedule_runner:     every 15 minutes
 - send_plan_snapshotter:         daily at 00:05 UTC (captures the day's plan)
+- webhook_watchdog:              every minute (re-enables auto-disabled Bison->Clay webhooks)
 
 NOTE: The action API server must be run separately:
   uvicorn api.main:app --host 0.0.0.0 --port 8000
@@ -29,6 +30,7 @@ from workers import (
     dns_check_poller,
     placement_schedule_runner,
     send_plan_snapshotter,
+    webhook_watchdog,
 )
 
 logging.basicConfig(
@@ -97,6 +99,11 @@ def main():
     scheduler.add_job(send_plan_snapshotter.run, "cron", hour=0, minute=5,
                       id="send_plan_snapshotter", max_instances=1, coalesce=True,
                       misfire_grace_time=3600)
+
+    # Bison silently auto-disables webhooks after delivery failures; every
+    # minute it stays off, interested-lead replies are lost.
+    scheduler.add_job(webhook_watchdog.run, "interval", minutes=1,
+                      id="webhook_watchdog", max_instances=1, coalesce=True)
 
     logger.info("Scheduler started")
     try:
